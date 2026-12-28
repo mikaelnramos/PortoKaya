@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="pk-m-glow" cx="76%" cy="22%" r="60%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.30" />
+      <stop offset="65%" stop-color="#0c1d18" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="pk-m-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#102921" />
+      <stop offset="100%" stop-color="#07130f" />
+    </linearGradient>
+    <linearGradient id="pk-m-text" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6ee7b7" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+  </defs>
+  <!-- Full-bleed solid background for Android maskable icon -->
+  <rect x="0" y="0" width="512" height="512" fill="url(#pk-m-bg)" />
+  <rect x="0" y="0" width="512" height="512" fill="url(#pk-m-glow)" />
+  <!-- Essential mark kept well inside central 70% safe zone (15%+ padding on all sides) -->
+  <text
+    x="256"
+    y="292"
+    text-anchor="middle"
+    font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif"
+    font-size="168"
+    font-weight="800"
+    letter-spacing="-7"
+    fill="url(#pk-m-text)"
+  >PK</text>
+  <rect x="180" y="324" width="152" height="12" rx="6" fill="#34d399" fill-opacity="0.82" />
+</svg>

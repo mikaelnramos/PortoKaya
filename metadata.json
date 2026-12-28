@@ -1,0 +1,8 @@
+{
+  "name": "Remix PortoKaya - Dashboard Portofolio Kekayaan \u0026 Neraca Pribadi",
+  "description": "Aplikasi portofolio dashboard kekayaan pribadi, pencatatan transaksi keuangan, pelacakan aset keuangan \u0026 properti riil, visualisasi interaktif, dan neraca pribadi otomatis bulanan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

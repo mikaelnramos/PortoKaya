@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Asset, Liability, Transaction, FinancialGoal, MonthlyBudget, Receivable, RecurringBill } from './types/wealth';
 import { PrivacyProvider, usePrivacy } from './utils/PrivacyContext';
 import {
@@ -49,6 +49,7 @@ import {
   EyeOff,
   ShoppingCart,
   LayoutGrid,
+  ChevronDown,
 } from 'lucide-react';
 
 type ActiveTab =
@@ -149,6 +150,8 @@ function AppContent() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [focusSearchTrigger, setFocusSearchTrigger] = useState(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
 
   // Modals state
   const [isAddTxModalOpen, setIsAddTxModalOpen] = useState(false);
@@ -158,8 +161,22 @@ function AppContent() {
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [resetNotification, setResetNotification] = useState<string | null>(null);
   const [targetTxCategory, setTargetTxCategory] = useState<string | undefined>(undefined);
+  const [targetTxType, setTargetTxType] = useState<Transaction['type'] | undefined>(undefined);
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
+  const [editingLiability, setEditingLiability] = useState<Liability | null>(null);
   const [goalToUpdate, setGoalToUpdate] = useState<FinancialGoal | null>(null);
   const [assetToRevaluate, setAssetToRevaluate] = useState<Asset | null>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target as Node)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Handle Android home-screen app shortcuts (e.g., /?action=add, /?tab=budget)
   useEffect(() => {
@@ -218,8 +235,10 @@ function AppContent() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const handleOpenAddTxWithCategory = (category?: string) => {
+  const handleOpenAddTxWithCategory = (category?: string, txType?: Transaction['type']) => {
+    setEditingTransaction(null);
     setTargetTxCategory(category);
+    setTargetTxType(txType);
     setIsAddTxModalOpen(true);
   };
 
@@ -470,6 +489,12 @@ function AppContent() {
     }
   };
 
+  const handleUpdateTransaction = (updatedTx: Transaction) => {
+    setTransactions((prev) => prev.map((t) => (t.id === updatedTx.id ? updatedTx : t)));
+    setEditingTransaction(null);
+    setResetNotification(`Transaksi "${updatedTx.description}" berhasil diperbarui.`);
+  };
+
   const handleDeleteTransaction = (id: string) => {
     setTransactions((prev) => prev.filter((t) => t.id !== id));
   };
@@ -477,6 +502,12 @@ function AppContent() {
   // Handlers for Assets
   const handleSaveAsset = (newAsset: Asset) => {
     setAssets((prev) => [newAsset, ...prev]);
+  };
+
+  const handleUpdateAsset = (updatedAsset: Asset) => {
+    setAssets((prev) => prev.map((a) => (a.id === updatedAsset.id ? updatedAsset : a)));
+    setEditingAsset(null);
+    setResetNotification(`Aset "${updatedAsset.name}" berhasil diperbarui.`);
   };
 
   const handleDeleteAsset = (id: string) => {
@@ -515,6 +546,12 @@ function AppContent() {
   // Handlers for Liabilities
   const handleSaveLiability = (newLiability: Liability) => {
     setLiabilities((prev) => [newLiability, ...prev]);
+  };
+
+  const handleUpdateLiability = (updatedLiability: Liability) => {
+    setLiabilities((prev) => prev.map((l) => (l.id === updatedLiability.id ? updatedLiability : l)));
+    setEditingLiability(null);
+    setResetNotification(`Kewajiban "${updatedLiability.name}" berhasil diperbarui.`);
   };
 
   const handleDeleteLiability = (id: string) => {
@@ -643,10 +680,10 @@ function AppContent() {
               </a>
             </div>
 
-            {/* Desktop Underline Navigation */}
+            {/* Streamlined Desktop Underline Navigation (5 primary tabs + Lainnya dropdown) */}
             <nav
               aria-label="Navigasi utama"
-              className="hidden md:flex items-center gap-0.5 h-full min-w-0 overflow-x-auto no-scrollbar"
+              className="hidden md:flex items-center gap-1 h-full"
             >
               {[
                 { key: 'dashboard', label: 'Home', icon: LayoutDashboard },
@@ -654,11 +691,6 @@ function AppContent() {
                 { key: 'budget', label: 'Budget', icon: PieChart },
                 { key: 'transactions', label: 'Transaksi', icon: Receipt },
                 { key: 'assets', label: 'Aset', icon: Building },
-                { key: 'liabilities', label: 'Hutang', icon: CreditCard },
-                { key: 'goals', label: 'Target', icon: Target },
-                { key: 'calendar', label: 'Kalender', icon: Calendar },
-                { key: 'ai-advisor', label: 'AI Guru', icon: Sparkles },
-                { key: 'balancesheet', label: 'Neraca', icon: FileSpreadsheet },
               ].map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.key;
@@ -666,16 +698,19 @@ function AppContent() {
                   <button
                     key={tab.key}
                     type="button"
-                    onClick={() => setActiveTab(tab.key as ActiveTab)}
+                    onClick={() => {
+                      setActiveTab(tab.key as ActiveTab);
+                      setIsMoreMenuOpen(false);
+                    }}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`relative h-full flex items-center gap-1 px-1.5 text-[11.5px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`relative h-full flex items-center gap-1.5 px-3 text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       isActive
                         ? 'text-blue-600 font-bold'
                         : 'text-slate-500 font-medium hover:text-slate-900'
                     }`}
                   >
                     <Icon
-                      className={`w-3.5 h-3.5 transition-colors ${
+                      className={`w-4 h-4 transition-colors ${
                         isActive ? 'text-blue-600 stroke-[2.25]' : 'text-slate-400'
                       }`}
                     />
@@ -683,12 +718,105 @@ function AppContent() {
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="absolute inset-x-1.5 bottom-0 h-[3px] rounded-t-full bg-blue-600"
+                        className="absolute inset-x-2.5 bottom-0 h-[3px] rounded-t-full bg-blue-600"
                       />
                     )}
                   </button>
                 );
               })}
+
+              {/* Secondary Modules Dropdown */}
+              {(() => {
+                const secondaryTabs: Array<{
+                  key: ActiveTab;
+                  label: string;
+                  desc: string;
+                  icon: React.ElementType;
+                }> = [
+                  { key: 'liabilities', label: 'Hutang & Piutang', desc: 'Cicilan, KPR & tagihan', icon: CreditCard },
+                  { key: 'goals', label: 'Target Keuangan', desc: 'Progres tabungan & dana', icon: Target },
+                  { key: 'calendar', label: 'Kalender Kas', desc: 'Arus kas harian', icon: Calendar },
+                  { key: 'ai-advisor', label: 'AI Guru Finansial', desc: 'Analisis cerdas & saran', icon: Sparkles },
+                  { key: 'balancesheet', label: 'Neraca Pribadi', desc: 'Laporan aset & ekuitas', icon: FileSpreadsheet },
+                ];
+                const activeSecondary = secondaryTabs.find((t) => t.key === activeTab);
+
+                return (
+                  <div ref={moreMenuRef} className="relative h-full flex items-center">
+                    <button
+                      type="button"
+                      onClick={() => setIsMoreMenuOpen((prev) => !prev)}
+                      aria-expanded={isMoreMenuOpen}
+                      aria-haspopup="menu"
+                      className={`relative h-full flex items-center gap-1 px-3 text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        activeSecondary
+                          ? 'text-blue-600 font-bold'
+                          : 'text-slate-500 font-medium hover:text-slate-900'
+                      }`}
+                    >
+                      <LayoutGrid
+                        className={`w-4 h-4 ${
+                          activeSecondary ? 'text-blue-600 stroke-[2.25]' : 'text-slate-400'
+                        }`}
+                      />
+                      <span>{activeSecondary ? activeSecondary.label.split(' ')[0] : 'Lainnya'}</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                          isMoreMenuOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                      {activeSecondary && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-x-2.5 bottom-0 h-[3px] rounded-t-full bg-blue-600"
+                        />
+                      )}
+                    </button>
+
+                    {isMoreMenuOpen && (
+                      <div
+                        role="menu"
+                        className="absolute top-[calc(100%-6px)] right-0 w-64 bg-white rounded-2xl border border-slate-200/90 shadow-xl p-2 z-50"
+                      >
+                        {secondaryTabs.map((item) => {
+                          const Icon = item.icon;
+                          const isSelected = activeTab === item.key;
+                          return (
+                            <button
+                              key={item.key}
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setActiveTab(item.key);
+                                setIsMoreMenuOpen(false);
+                              }}
+                              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'bg-blue-50 text-blue-700'
+                                  : 'text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              <span
+                                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                  isSelected
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-slate-100 text-slate-500'
+                                }`}
+                              >
+                                <Icon className="w-4 h-4" />
+                              </span>
+                              <div className="min-w-0">
+                                <span className="text-xs font-bold block truncate">{item.label}</span>
+                                <span className="text-[11px] text-slate-400 block truncate">{item.desc}</span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </nav>
 
             {/* Right Action Cluster */}
@@ -767,7 +895,11 @@ function AppContent() {
           <ExpensesAnalyticsView
             transactions={transactions}
             onBackHome={() => setActiveTab('dashboard')}
-            onAddTransaction={(category) => handleOpenAddTxWithCategory(category)}
+            onAddTransaction={(category, txType) => handleOpenAddTxWithCategory(category, txType)}
+            onEditTransaction={(tx) => {
+              setEditingTransaction(tx);
+              setIsAddTxModalOpen(true);
+            }}
             onDeleteTransaction={handleDeleteTransaction}
           />
         )}
@@ -809,7 +941,14 @@ function AppContent() {
         {activeTab === 'assets' && (
           <AssetsView
             assets={assets}
-            onAddAssetClick={() => setIsAddAssetModalOpen(true)}
+            onAddAssetClick={() => {
+              setEditingAsset(null);
+              setIsAddAssetModalOpen(true);
+            }}
+            onEditAsset={(asset) => {
+              setEditingAsset(asset);
+              setIsAddAssetModalOpen(true);
+            }}
             onRevaluateClick={(asset) => setAssetToRevaluate(asset)}
             onDeleteAsset={handleDeleteAsset}
           />
@@ -818,7 +957,14 @@ function AppContent() {
         {activeTab === 'liabilities' && (
           <LiabilitiesView
             liabilities={liabilities}
-            onAddLiabilityClick={() => setIsAddLiabilityModalOpen(true)}
+            onAddLiabilityClick={() => {
+              setEditingLiability(null);
+              setIsAddLiabilityModalOpen(true);
+            }}
+            onEditLiability={(liability) => {
+              setEditingLiability(liability);
+              setIsAddLiabilityModalOpen(true);
+            }}
             onDeleteLiability={handleDeleteLiability}
             onPayInstallmentClick={handlePayInstallment}
             receivables={receivables}
@@ -842,7 +988,14 @@ function AppContent() {
         {activeTab === 'transactions' && (
           <TransactionsView
             transactions={transactions}
-            onAddTransactionClick={() => setIsAddTxModalOpen(true)}
+            onAddTransactionClick={() => {
+              setEditingTransaction(null);
+              setIsAddTxModalOpen(true);
+            }}
+            onEditTransaction={(tx) => {
+              setEditingTransaction(tx);
+              setIsAddTxModalOpen(true);
+            }}
             onDeleteTransaction={handleDeleteTransaction}
             recurringBills={recurringBills}
             onAddRecurringBill={handleAddRecurringBill}
@@ -944,24 +1097,38 @@ function AppContent() {
         onClose={() => {
           setIsAddTxModalOpen(false);
           setTargetTxCategory(undefined);
+          setTargetTxType(undefined);
+          setEditingTransaction(null);
         }}
         onSave={handleSaveTransaction}
+        onUpdate={handleUpdateTransaction}
+        editingTransaction={editingTransaction}
         assets={assets}
         liabilities={liabilities}
         initialCategory={targetTxCategory}
-        initialType={targetTxCategory ? 'expense' : undefined}
+        initialType={targetTxType || (targetTxCategory ? 'expense' : undefined)}
       />
 
       <AddAssetModal
         isOpen={isAddAssetModalOpen}
-        onClose={() => setIsAddAssetModalOpen(false)}
+        onClose={() => {
+          setIsAddAssetModalOpen(false);
+          setEditingAsset(null);
+        }}
         onSave={handleSaveAsset}
+        onUpdate={handleUpdateAsset}
+        editingAsset={editingAsset}
       />
 
       <AddLiabilityModal
         isOpen={isAddLiabilityModalOpen}
-        onClose={() => setIsAddLiabilityModalOpen(false)}
+        onClose={() => {
+          setIsAddLiabilityModalOpen(false);
+          setEditingLiability(null);
+        }}
         onSave={handleSaveLiability}
+        onUpdate={handleUpdateLiability}
+        editingLiability={editingLiability}
         assets={assets}
       />
 

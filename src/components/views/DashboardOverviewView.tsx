@@ -86,36 +86,36 @@ export const DashboardOverviewView: React.FC<DashboardOverviewViewProps> = ({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-      {/* Row 1 Left (8 cols): Singular Focal Anchor Obsidian-Emerald Net Worth Hero */}
-      <section className="lg:col-span-8 relative overflow-hidden bg-[#0c1d18] text-white rounded-3xl p-6 sm:p-8 shadow-sm border border-emerald-950/60 flex flex-col justify-between">
-        {/* Curated architectural marble & brass photography with measured contrast scrim */}
+      {/* Row 1 Left (8 cols): Bright Sculptural White & Royal Blue Net Worth Hero */}
+      <section className="lg:col-span-8 relative overflow-hidden bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-xs border border-slate-200/80 flex flex-col justify-between">
+        {/* Whisper-light architectural photo tint & soft blue-gold ambient wash */}
         <img
           src={WEALTH_IMAGES.heroBackdrop}
           alt=""
           aria-hidden="true"
           referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-right opacity-55 pointer-events-none select-none"
+          className="absolute inset-0 w-full h-full object-cover object-right opacity-[0.06] pointer-events-none select-none"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 pointer-events-none bg-gradient-to-r from-[#071511]/95 via-[#0c1d18]/84 to-[#0c1d18]/50"
+          className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-blue-100/70 blur-3xl pointer-events-none"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_85%_15%,rgba(16,185,129,0.16),transparent_48%)]"
+          className="absolute -bottom-24 right-24 w-64 h-64 rounded-full bg-amber-100/55 blur-3xl pointer-events-none"
         />
 
         <div className="relative z-10 flex flex-col h-full justify-between gap-6">
           <div className="space-y-4 min-w-0">
             <div>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-2">
-                <span className="text-[11px] uppercase tracking-[0.12em] font-semibold text-emerald-300/90">
+                <span className="text-[11px] uppercase tracking-[0.12em] font-bold text-blue-600">
                   Total Kekayaan Bersih
                 </span>
-                <span className="text-slate-600" aria-hidden="true">·</span>
+                <span className="text-slate-300" aria-hidden="true">·</span>
                 <span
-                  className={`text-xs font-mono font-medium tabular-nums ${
-                    netWorthGrowthPercent >= 0 ? 'text-emerald-300' : 'text-rose-300'
+                  className={`text-xs font-sans font-bold tabular-nums ${
+                    netWorthGrowthPercent >= 0 ? 'text-emerald-600' : 'text-rose-500'
                   }`}
                 >
                   {netWorthGrowthPercent >= 0 ? '+' : ''}
@@ -123,37 +123,37 @@ export const DashboardOverviewView: React.FC<DashboardOverviewViewProps> = ({
                 </span>
               </div>
 
-              <h1 className="text-[28px] sm:text-5xl font-extrabold tracking-[-0.03em] leading-[1.08] text-white flex items-baseline">
-                <span className="text-emerald-400/90 font-sans mr-2 sm:mr-2.5 text-lg sm:text-2xl font-semibold tracking-normal">
+              <h1 className="text-[30px] sm:text-5xl font-extrabold tracking-[-0.03em] leading-[1.08] text-slate-950 flex items-baseline">
+                <span className="text-blue-600 font-sans mr-2 sm:mr-2.5 text-lg sm:text-2xl font-bold tracking-normal">
                   Rp
                 </span>
-                <span className="font-mono tabular-nums">
+                <span className="font-sans tabular-nums">
                   {isPrivacyMode ? '••••••••' : formatIDR(currentNetWorth).replace(/^Rp\s*/, '')}
                 </span>
               </h1>
 
-              <p className="text-xs sm:text-sm text-slate-300/80 mt-2.5 max-w-xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-500 mt-2.5 max-w-xl leading-relaxed">
                 Konsolidasi dari {assets.length} aset finansial &amp; properti riil dikurangi {liabilities.length} kewajiban pinjaman aktif.
               </p>
             </div>
 
             {/* Clean Hairline KPI Row */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-3 pt-4 border-t border-white/10">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-3 pt-4 border-t border-slate-100">
               <div>
-                <span className="text-slate-400 block text-[11px] mb-0.5">Total Aset</span>
-                <span className="text-base sm:text-lg font-semibold font-mono text-white tabular-nums">
+                <span className="text-slate-400 block text-[11px] font-medium mb-0.5">Total Aset</span>
+                <span className="text-base sm:text-lg font-bold font-sans text-slate-900 tabular-nums">
                   {displayIDR(assetTotals.totalAssets, true)}
                 </span>
               </div>
-              <div className="border-l border-white/10 pl-5">
-                <span className="text-slate-400 block text-[11px] mb-0.5">Total Liabilitas</span>
-                <span className="text-base sm:text-lg font-semibold font-mono text-rose-300 tabular-nums">
+              <div className="border-l border-slate-100 pl-5">
+                <span className="text-slate-400 block text-[11px] font-medium mb-0.5">Total Liabilitas</span>
+                <span className="text-base sm:text-lg font-bold font-sans text-rose-500 tabular-nums">
                   {displayIDR(liabilityTotals.totalLiabilities, true)}
                 </span>
               </div>
-              <div className="col-span-2 sm:col-span-1 pt-2.5 border-t border-white/10 sm:pt-0 sm:border-t-0 sm:border-l sm:border-white/10 sm:pl-5">
-                <span className="text-slate-400 block text-[11px] mb-0.5">Hasil Pasif Bulanan</span>
-                <span className="text-base sm:text-lg font-semibold font-mono text-emerald-300 tabular-nums">
+              <div className="col-span-2 sm:col-span-1 pt-2.5 border-t border-slate-100 sm:pt-0 sm:border-t-0 sm:border-l sm:border-slate-100 sm:pl-5">
+                <span className="text-slate-400 block text-[11px] font-medium mb-0.5">Hasil Pasif Bulanan</span>
+                <span className="text-base sm:text-lg font-bold font-sans text-emerald-600 tabular-nums">
                   +{displayIDR(assetTotals.totalPassiveMonthlyYield, true)}
                 </span>
               </div>
@@ -165,7 +165,7 @@ export const DashboardOverviewView: React.FC<DashboardOverviewViewProps> = ({
             <button
               type="button"
               onClick={onAddTransactionClick}
-              className="px-4 py-2.5 bg-[#f6be37] hover:bg-[#f0b423] active:bg-[#e5a817] text-slate-950 text-xs font-bold rounded-full transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              className="px-4 py-2.5 bg-[#f6be37] hover:bg-[#f0b423] active:bg-[#e5a817] text-slate-950 text-xs font-bold rounded-full transition-colors shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Catat Transaksi</span>
@@ -173,15 +173,15 @@ export const DashboardOverviewView: React.FC<DashboardOverviewViewProps> = ({
             <button
               type="button"
               onClick={onAddAssetClick}
-              className="px-4 py-2.5 bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-medium rounded-full border border-white/12 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold rounded-full transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Building className="w-3.5 h-3.5 text-slate-300" />
+              <Building className="w-3.5 h-3.5 text-slate-500" />
               <span>Daftarkan Aset</span>
             </button>
             <button
               type="button"
               onClick={() => onNavigateTab('balancesheet')}
-              className="px-3.5 py-2 text-emerald-300/90 hover:text-emerald-200 text-xs font-medium rounded-full transition-colors flex items-center justify-center gap-1.5 cursor-pointer sm:ml-auto"
+              className="px-3.5 py-2 text-blue-600 hover:text-blue-700 hover:bg-blue-50 text-xs font-semibold rounded-full transition-colors flex items-center justify-center gap-1.5 cursor-pointer sm:ml-auto"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span>Neraca Pribadi →</span>

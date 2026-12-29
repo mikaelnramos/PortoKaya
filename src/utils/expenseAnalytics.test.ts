@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  aggregateCashflowByDimension,
   aggregateExpensesByDimension,
   computeDonutPlacements,
   formatMonthLabelID,
+  INCOME_CHART_PALETTE,
   shiftMonthKey,
 } from './expenseAnalytics.ts';
 import type { Transaction } from '../types/wealth.ts';
@@ -84,3 +86,26 @@ test('computeDonutPlacements produces accurate clockwise angles starting at 12 o
   assert.ok(placements[0].labelX > 160, 'First 65% slice midpoint should be on right half');
   assert.ok(placements[1].labelX < 160, 'Second 35% slice midpoint should be on left half');
 });
+
+test('aggregateCashflowByDimension supports income mode and ignores expenses', () => {
+  const extended: Transaction[] = [
+    ...SAMPLE_TXS,
+    {
+      id: '5',
+      date: '2026-03-20',
+      type: 'asset_sell',
+      amount: 1_000_000,
+      category: 'Likuidasi Saham',
+      description: 'Jual sebagian BBCA',
+      sourceAccount: 'RDN BCA',
+    },
+  ];
+  const income = aggregateCashflowByDimension(extended, '2026-03', 'category', 'income');
+  assert.equal(income.totalAmount, 6_000_000);
+  assert.equal(income.transactionCount, 2);
+  assert.equal(income.items[0].label, 'Gaji');
+  assert.equal(income.items[0].color, INCOME_CHART_PALETTE[0]);
+  assert.equal(income.items[1].label, 'Likuidasi Saham');
+  assert.equal(income.mode, 'income');
+});
+

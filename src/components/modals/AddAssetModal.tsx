@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Asset, AssetCategory, AssetType } from '../../types/wealth';
 import { X, Check } from 'lucide-react';
 
@@ -6,13 +6,18 @@ interface AddAssetModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (asset: Asset) => void;
+  onUpdate?: (asset: Asset) => void;
+  editingAsset?: Asset | null;
 }
 
 export const AddAssetModal: React.FC<AddAssetModalProps> = ({
   isOpen,
   onClose,
   onSave,
+  onUpdate,
+  editingAsset = null,
 }) => {
+  const isEditing = Boolean(editingAsset);
   const [name, setName] = useState('');
   const [category, setCategory] = useState<AssetCategory>('real_estate');
   const [currentValue, setCurrentValue] = useState('');
@@ -23,6 +28,35 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
   const [institutionOrLocation, setInstitutionOrLocation] = useState('');
   const [monthlyIncomeYield, setMonthlyIncomeYield] = useState('');
   const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (editingAsset) {
+      setName(editingAsset.name);
+      setCategory(editingAsset.category);
+      setCurrentValue(Math.round(editingAsset.currentValue).toLocaleString('id-ID'));
+      setAcquisitionCost(
+        Math.round(editingAsset.acquisitionCost || editingAsset.currentValue).toLocaleString('id-ID')
+      );
+      setAcquisitionDate(editingAsset.acquisitionDate || new Date().toISOString().split('T')[0]);
+      setInstitutionOrLocation(editingAsset.institutionOrLocation || '');
+      setMonthlyIncomeYield(
+        editingAsset.monthlyIncomeYield
+          ? Math.round(editingAsset.monthlyIncomeYield).toLocaleString('id-ID')
+          : ''
+      );
+      setNotes(editingAsset.notes || '');
+    } else {
+      setName('');
+      setCategory('real_estate');
+      setCurrentValue('');
+      setAcquisitionCost('');
+      setAcquisitionDate(new Date().toISOString().split('T')[0]);
+      setInstitutionOrLocation('');
+      setMonthlyIncomeYield('');
+      setNotes('');
+    }
+  }, [isOpen, editingAsset]);
 
   if (!isOpen) return null;
 
@@ -37,8 +71,8 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
     if (!name.trim() || !curVal) return;
 
-    const newAsset: Asset = {
-      id: `asset-${Date.now()}`,
+    const savedAsset: Asset = {
+      id: editingAsset ? editingAsset.id : `asset-${Date.now()}`,
       name: name.trim(),
       category,
       type: assetType,
@@ -51,7 +85,11 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
       updatedAt: new Date().toISOString().split('T')[0],
     };
 
-    onSave(newAsset);
+    if (editingAsset && onUpdate) {
+      onUpdate(savedAsset);
+    } else {
+      onSave(savedAsset);
+    }
     onClose();
     // Reset form
     setName('');
@@ -68,10 +106,12 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <div>
             <h3 className="text-lg font-bold text-slate-900 tracking-tight">
-              Tambah Aset Baru
+              {isEditing ? 'Edit Data Aset' : 'Tambah Aset Baru'}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Daftarkan aset keuangan atau aset properti riil ke dalam portofolio
+              {isEditing
+                ? 'Perbarui nama, nilai pasar, modal awal, atau catatan aset Anda'
+                : 'Daftarkan aset keuangan atau aset properti riil ke dalam portofolio'}
             </p>
           </div>
           <button
@@ -236,10 +276,10 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-xs transition-colors flex items-center gap-1.5"
+              className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Check className="w-4 h-4" />
-              Daftarkan Aset
+              {isEditing ? 'Simpan Perubahan' : 'Daftarkan Aset'}
             </button>
           </div>
         </form>

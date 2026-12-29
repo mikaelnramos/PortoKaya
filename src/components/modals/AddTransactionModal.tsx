@@ -26,6 +26,8 @@ interface AddTransactionModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (tx: Transaction) => void;
+  onUpdate?: (tx: Transaction) => void;
+  editingTransaction?: Transaction | null;
   assets: Asset[];
   liabilities: Liability[];
   initialCategory?: string;
@@ -76,12 +78,15 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
   isOpen,
   onClose,
   onSave,
+  onUpdate,
+  editingTransaction = null,
   assets,
   liabilities,
   initialCategory,
   initialType,
   initialMode = 'form',
 }) => {
+  const isEditing = Boolean(editingTransaction);
   const [mode, setMode] = useState<ModalMode>(initialMode);
   const [type, setType] = useState<TransactionType>(initialType || 'expense');
   const [amount, setAmount] = useState<string>('');
@@ -124,19 +129,40 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setMode(initialMode);
-      if (initialType) {
-        setType(initialType);
-        setCategory(initialCategory || CATEGORY_OPTIONS[initialType][0]);
-      } else if (initialCategory) {
-        setCategory(initialCategory);
+      if (editingTransaction) {
+        setMode('form');
+        setType(editingTransaction.type);
+        setAmount(Math.round(editingTransaction.amount).toLocaleString('id-ID'));
+        setCalcExpr(String(Math.round(editingTransaction.amount)));
+        setDate(editingTransaction.date);
+        setCategory(editingTransaction.category);
+        setDescription(editingTransaction.description);
+        setAssetId(editingTransaction.assetId || '');
+        setLiabilityId(editingTransaction.liabilityId || '');
+        setSourceAccount(editingTransaction.sourceAccount || '');
+      } else {
+        setMode(initialMode);
+        if (initialType) {
+          setType(initialType);
+          setCategory(initialCategory || CATEGORY_OPTIONS[initialType][0]);
+        } else if (initialCategory) {
+          setCategory(initialCategory);
+        }
+        setAmount('');
+        setCalcExpr('');
+        setDate(new Date().toISOString().split('T')[0]);
+        setDescription('');
+        setAssetId('');
+        setLiabilityId('');
+        setSourceAccount('BCA Prioritas');
       }
+      setShowCalculator(false);
       setScanError(null);
       setVoiceError(null);
     } else {
       stopListening();
     }
-  }, [isOpen, initialCategory, initialType, initialMode]);
+  }, [isOpen, editingTransaction, initialCategory, initialType, initialMode]);
 
   useEffect(() => {
     return () => {
@@ -299,8 +325,8 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
     const numAmount = parseFloat(amount.replace(/[^0-9]/g, ''));
     if (!numAmount || numAmount <= 0) return;
 
-    const newTx: Transaction = {
-      id: `tx-${Date.now()}`,
+    const savedTx: Transaction = {
+      id: editingTransaction ? editingTransaction.id : `tx-${Date.now()}`,
       date,
       type,
       amount: numAmount,
@@ -311,7 +337,11 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
       sourceAccount: sourceAccount || undefined,
     };
 
-    onSave(newTx);
+    if (editingTransaction && onUpdate) {
+      onUpdate(savedTx);
+    } else {
+      onSave(savedTx);
+    }
     onClose();
     setAmount('');
     setCalcExpr('');
@@ -350,23 +380,26 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
           <div>
             <h3 className="text-lg font-bold text-slate-900 tracking-tight">
-              Catat Transaksi Keuangan
+              {isEditing ? 'Edit Transaksi Keuangan' : 'Catat Transaksi Keuangan'}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Pilih input kalkulator, suara cepat, atau scan struk otomatis
+              {isEditing
+                ? 'Perbarui nominal, kategori, tanggal, atau keterangan transaksi'
+                : 'Pilih input kalkulator, suara cepat, atau scan struk otomatis'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
+            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
             aria-label="Tutup Modal"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Input Mode Switcher */}
+        {/* Input Mode Switcher (hidden while editing existing transaction) */}
+        {!isEditing && (
         <div className="px-6 pt-3 pb-2 bg-slate-50/70 border-b border-slate-100 shrink-0">
           <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-200/60 rounded-xl text-xs font-semibold">
             <button
@@ -413,6 +446,7 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
             </button>
           </div>
         </div>
+        )}
 
         {/* Body */}
         <div className="overflow-y-auto flex-1">
@@ -808,7 +842,12 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                   onChange={(e) => setCategory(e.target.value)}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 text-slate-900"
                 >
-                  {CATEGORY_OPTIONS[type]?.map((cat) => (
+                  {Array.from(
+                    new Set([
+                      ...(CATEGORY_OPTIONS[type] || []),
+                      ...(category ? [category] : []),
+                    ])
+                  ).map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>
@@ -896,10 +935,10 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-xs transition-colors flex items-center gap-1.5"
+                  className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
-                  Simpan Transaksi
+                  {isEditing ? 'Simpan Perubahan' : 'Simpan Transaksi'}
                 </button>
               </div>
             </form>

@@ -2,10 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { Transaction } from '../../types/wealth';
 import { usePrivacy } from '../../utils/PrivacyContext';
 import {
+  CashflowMode,
   ExpenseDimension,
-  aggregateExpensesByDimension,
+  aggregateCashflowByDimension,
   computeDonutPlacements,
-  getLatestExpenseMonth,
+  getLatestCashflowMonth,
   shiftMonthKey,
 } from '../../utils/expenseAnalytics';
 import {
@@ -23,13 +24,16 @@ import {
   Tag,
   ChevronDown,
   Trash2,
+  Pencil,
   Plus,
+  TrendingUp,
 } from 'lucide-react';
 
 interface ExpensesAnalyticsViewProps {
   transactions: Transaction[];
   onBackHome: () => void;
-  onAddTransaction: (category?: string) => void;
+  onAddTransaction: (category?: string, type?: Transaction['type']) => void;
+  onEditTransaction?: (tx: Transaction) => void;
   onDeleteTransaction: (id: string) => void;
 }
 
@@ -58,6 +62,9 @@ function getCategoryIcon(label: string, dimension: ExpenseDimension) {
   if (lower.includes('pulsa') || lower.includes('hp') || lower.includes('internet') || lower.includes('telepon')) {
     return Smartphone;
   }
+  if (lower.includes('gaji') || lower.includes('bonus') || lower.includes('dividen') || lower.includes('kupon') || lower.includes('sewa') || lower.includes('bisnis')) {
+    return TrendingUp;
+  }
   if (lower.includes('gaya hidup') || lower.includes('hiburan')) {
     return Tag;
   }
@@ -68,17 +75,25 @@ export const ExpensesAnalyticsView: React.FC<ExpensesAnalyticsViewProps> = ({
   transactions,
   onBackHome,
   onAddTransaction,
+  onEditTransaction,
   onDeleteTransaction,
 }) => {
   const { displayIDR, isPrivacyMode } = usePrivacy();
-  const [monthKey, setMonthKey] = useState<string>(() => getLatestExpenseMonth(transactions));
+  const [cashflowMode, setCashflowMode] = useState<CashflowMode>('expense');
+  const [monthKey, setMonthKey] = useState<string>(() => getLatestCashflowMonth(transactions, 'expense'));
   const [dimension, setDimension] = useState<ExpenseDimension>('category');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showInfo, setShowInfo] = useState(false);
 
+  const isIncome = cashflowMode === 'income';
+  const modeLabel = isIncome ? 'Pemasukan' : 'Pengeluaran';
+  const amountSign = isIncome ? '+' : '-';
+  const amountTextClass = isIncome ? 'text-emerald-600' : 'text-rose-500';
+  const amountTextDarkClass = isIncome ? 'text-emerald-600' : 'text-rose-600';
+
   const analytics = useMemo(
-    () => aggregateExpensesByDimension(transactions, monthKey, dimension, 6),
-    [transactions, monthKey, dimension]
+    () => aggregateCashflowByDimension(transactions, monthKey, dimension, cashflowMode, 6),
+    [transactions, monthKey, dimension, cashflowMode]
   );
 
   // Donut chart geometry (viewBox 340x320 gives ample room for outer floating % bubbles)
@@ -97,7 +112,10 @@ export const ExpensesAnalyticsView: React.FC<ExpensesAnalyticsViewProps> = ({
   );
 
   const activeItem = analytics.items.find((i) => i.id === selectedId) || null;
-  const latestMonth = useMemo(() => getLatestExpenseMonth(transactions), [transactions]);
+  const latestMonth = useMemo(
+    () => getLatestCashflowMonth(transactions, cashflowMode),
+    [transactions, cashflowMode]
+  );
 
   const handleToggleItem = (id: string) => {
     setSelectedId((prev) => (prev === id ? null : id));
@@ -172,12 +190,62 @@ export const ExpensesAnalyticsView: React.FC<ExpensesAnalyticsViewProps> = ({
 
         {showInfo && (
           <div className="mx-4 sm:mx-6 mb-3 px-3.5 py-2.5 rounded-xl bg-blue-50/70 border border-blue-100 text-xs text-slate-700 leading-relaxed">
-            Total pengeluaran mencakup seluruh transaksi keluar (<strong>Pengeluaran</strong> &amp; <strong>Cicilan Hutang</strong>) pada bulan <strong>{analytics.monthLabel}</strong>. Ketuk potongan grafik atau kartu di bawah untuk melihat rincian transaksinya.
+            {isIncome ? (
+              <>
+                Total pemasukan mencakup seluruh arus kas masuk (<strong>Pemasukan</strong> &amp; <strong>Penjualan Aset</strong>) pada bulan <strong>{analytics.monthLabel}</strong>. Ketuk potongan grafik atau kartu untuk melihat, mengedit, atau menghapus transaksinya.
+              </>
+            ) : (
+              <>
+                Total pengeluaran mencakup seluruh transaksi keluar (<strong>Pengeluaran</strong> &amp; <strong>Cicilan Hutang</strong>) pada bulan <strong>{analytics.monthLabel}</strong>. Ketuk potongan grafik atau kartu untuk melihat, mengedit, atau menghapus transaksinya.
+              </>
+            )}
           </div>
         )}
 
+        {/* Mode Toggle: Pengeluaran | Pemasukan */}
+        <div className="px-4 sm:px-6 pb-3 flex justify-center">
+          <div
+            role="tablist"
+            aria-label="Mode arus kas"
+            className="inline-flex items-center p-1 rounded-full bg-slate-100 border border-slate-200/70 text-xs font-semibold"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isIncome}
+              onClick={() => {
+                setCashflowMode('expense');
+                setSelectedId(null);
+              }}
+              className={`px-4 py-1.5 rounded-full transition-all cursor-pointer ${
+                !isIncome
+                  ? 'bg-white text-blue-600 shadow-2xs font-bold'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              Pengeluaran
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isIncome}
+              onClick={() => {
+                setCashflowMode('income');
+                setSelectedId(null);
+              }}
+              className={`px-4 py-1.5 rounded-full transition-all cursor-pointer ${
+                isIncome
+                  ? 'bg-white text-emerald-600 shadow-2xs font-bold'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              Pemasukan
+            </button>
+          </div>
+        </div>
+
         {/* 3-Column Underline Tabs: Kategori | Akun | Merchant */}
-        <div className="grid grid-cols-3 border-b border-slate-100">
+        <div className="grid grid-cols-3 border-t border-slate-100">
           {(
             [
               { key: 'category', label: 'Kategori' },
@@ -221,10 +289,10 @@ export const ExpensesAnalyticsView: React.FC<ExpensesAnalyticsViewProps> = ({
             <ShoppingBag className="w-7 h-7" />
           </div>
           <h3 className="text-base font-bold text-slate-900">
-            Belum ada pengeluaran di {analytics.monthLabel}
+            Belum ada {modeLabel.toLowerCase()} di {analytics.monthLabel}
           </h3>
           <p className="text-xs text-slate-500 mt-1.5 max-w-xs mx-auto leading-relaxed">
-            Catat transaksi pengeluaran baru atau pindah ke bulan yang memiliki riwayat transaksi.
+            Catat transaksi {modeLabel.toLowerCase()} baru atau pindah ke bulan yang memiliki riwayat transaksi.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 mt-5">
             {latestMonth !== monthKey && (
@@ -238,11 +306,11 @@ export const ExpensesAnalyticsView: React.FC<ExpensesAnalyticsViewProps> = ({
             )}
             <button
               type="button"
-              onClick={() => onAddTransaction()}
+              onClick={() => onAddTransaction(undefined, isIncome ? 'income' : 'expense')}
               className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              Catat Pengeluaran
+              Catat {modeLabel}
             </button>
           </div>
         </div>
@@ -308,7 +376,7 @@ export const ExpensesAnalyticsView: React.FC<ExpensesAnalyticsViewProps> = ({
                     ? activeItem.label.length > 22
                       ? `${activeItem.label.slice(0, 20)}…`
                       : activeItem.label
-                    : `Pengeluaran ${analytics.monthLabel}`}
+                    : `${modeLabel} ${analytics.monthLabel}`}
                 </text>
                 <text
                   x={cx}
@@ -386,7 +454,7 @@ export const ExpensesAnalyticsView: React.FC<ExpensesAnalyticsViewProps> = ({
             <div className="hidden sm:grid grid-cols-3 gap-3">
               <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
                 <span className="text-[11px] font-medium text-slate-400 block">
-                  Total Keluar
+                  {isIncome ? 'Total Masuk' : 'Total Keluar'}
                 </span>
                 <span className="text-base font-extrabold font-sans text-slate-900 tabular-nums mt-1 block truncate">
                   {isPrivacyMode
@@ -406,7 +474,7 @@ export const ExpensesAnalyticsView: React.FC<ExpensesAnalyticsViewProps> = ({
                   {isPrivacyMode ? 'Rp •••••' : displayIDR(avgPerTx, true)}
                 </span>
                 <span className="text-[11px] text-slate-400 mt-0.5 block">
-                  per catatan keluar
+                  {isIncome ? 'per catatan masuk' : 'per catatan keluar'}
                 </span>
               </div>
 
@@ -475,8 +543,8 @@ export const ExpensesAnalyticsView: React.FC<ExpensesAnalyticsViewProps> = ({
                           <div className="flex items-center gap-1.5 text-xs mt-0.5 font-sans tabular-nums">
                             <span className="text-slate-500 font-semibold">{pctRounded}%</span>
                             <span className="text-slate-300" aria-hidden="true">•</span>
-                            <span className="text-rose-500 font-semibold">
-                              -{isPrivacyMode ? 'Rp •••••' : displayIDR(item.amount).replace(/^Rp\s*/, 'Rp')}
+                            <span className={`${amountTextClass} font-semibold`}>
+                              {amountSign}{isPrivacyMode ? 'Rp •••••' : displayIDR(item.amount).replace(/^Rp\s*/, 'Rp')}
                             </span>
                             <span className="text-slate-400 text-[11px] hidden sm:inline">
                               ({item.transactionCount} transaksi)
@@ -510,10 +578,23 @@ export const ExpensesAnalyticsView: React.FC<ExpensesAnalyticsViewProps> = ({
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2.5 shrink-0">
-                              <span className="font-sans font-bold text-rose-600 tabular-nums">
-                                -{isPrivacyMode ? 'Rp •••' : displayIDR(tx.amount).replace(/^Rp\s*/, 'Rp')}
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className={`font-sans font-bold ${amountTextDarkClass} tabular-nums mr-1`}>
+                                {amountSign}{isPrivacyMode ? 'Rp •••' : displayIDR(tx.amount).replace(/^Rp\s*/, 'Rp')}
                               </span>
+                              {onEditTransaction && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onEditTransaction(tx);
+                                  }}
+                                  aria-label={`Edit transaksi ${tx.description}`}
+                                  className="p-1 text-slate-300 hover:text-blue-600 rounded-md hover:bg-blue-50 transition-colors cursor-pointer"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -533,7 +614,7 @@ export const ExpensesAnalyticsView: React.FC<ExpensesAnalyticsViewProps> = ({
                           <div className="px-5 py-2.5 flex justify-end">
                             <button
                               type="button"
-                              onClick={() => onAddTransaction(item.label)}
+                              onClick={() => onAddTransaction(item.label, isIncome ? 'income' : 'expense')}
                               className="text-xs font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Plus className="w-3.5 h-3.5" />

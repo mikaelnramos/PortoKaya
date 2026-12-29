@@ -14,11 +14,13 @@ import {
   Sparkles,
   MapPin,
   Calendar,
+  Pencil,
 } from 'lucide-react';
 
 interface AssetsViewProps {
   assets: Asset[];
   onAddAssetClick: () => void;
+  onEditAsset?: (asset: Asset) => void;
   onRevaluateClick: (asset: Asset) => void;
   onDeleteAsset: (assetId: string) => void;
 }
@@ -26,6 +28,7 @@ interface AssetsViewProps {
 export const AssetsView: React.FC<AssetsViewProps> = ({
   assets,
   onAddAssetClick,
+  onEditAsset,
   onRevaluateClick,
   onDeleteAsset,
 }) => {
@@ -221,6 +224,17 @@ export const AssetsView: React.FC<AssetsViewProps> = ({
                         {getAssetCategoryLabel(asset.category)}
                       </span>
                       <div className="flex items-center gap-1 shrink-0">
+                        {onEditAsset && (
+                          <button
+                            type="button"
+                            onClick={() => onEditAsset(asset)}
+                            title="Edit Aset"
+                            aria-label={`Edit ${asset.name}`}
+                            className="p-1.5 text-white/85 hover:text-blue-200 rounded-lg bg-slate-950/35 hover:bg-slate-950/60 transition-colors cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => onRevaluateClick(asset)}

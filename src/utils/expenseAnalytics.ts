@@ -1,6 +1,7 @@
 import { Transaction } from '../types/wealth';
 
 export type ExpenseDimension = 'category' | 'account' | 'merchant';
+export type CashflowMode = 'expense' | 'income';
 
 export const EXPENSE_CHART_PALETTE = [
   '#f1b834', // Warm Amber Gold
@@ -10,6 +11,16 @@ export const EXPENSE_CHART_PALETTE = [
   '#7b3388', // Deep Berry Purple
   '#cbb08d', // Warm Sand Taupe
   '#a7adb5', // Soft Slate Gray (Lainnya)
+] as const;
+
+export const INCOME_CHART_PALETTE = [
+  '#10b981', // Fresh Emerald
+  '#2563eb', // Royal Blue
+  '#06b6d4', // Crisp Cyan
+  '#6366f1', // Soft Indigo
+  '#f59e0b', // Warm Gold
+  '#14b8a6', // Teal
+  '#94a3b8', // Soft Slate Gray (Lainnya)
 ] as const;
 
 export interface ExpenseBreakdownItem {
@@ -26,6 +37,7 @@ export interface MonthlyExpenseAnalytics {
   monthKey: string;
   monthLabel: string;
   dimension: ExpenseDimension;
+  mode?: CashflowMode;
   totalAmount: number;
   transactionCount: number;
   items: ExpenseBreakdownItem[];
@@ -67,13 +79,25 @@ export function shiftMonthKey(monthKey: string, deltaMonths: number): string {
   return `${nextYear}-${nextMonth}`;
 }
 
-export function getLatestExpenseMonth(transactions: Transaction[], fallback = '2026-03'): string {
+export function getLatestCashflowMonth(
+  transactions: Transaction[],
+  mode: CashflowMode = 'expense',
+  fallback = '2026-03'
+): string {
+  const matcher =
+    mode === 'income'
+      ? (tx: Transaction) => tx.type === 'income' || tx.type === 'asset_sell'
+      : (tx: Transaction) => tx.type === 'expense' || tx.type === 'debt_payment';
   const months = transactions
-    .filter((tx) => tx.type === 'expense' || tx.type === 'debt_payment')
+    .filter(matcher)
     .map((tx) => tx.date.slice(0, 7))
     .filter((m) => /^\d{4}-\d{2}$/.test(m))
     .sort();
   return months.length > 0 ? months[months.length - 1] : fallback;
+}
+
+export function getLatestExpenseMonth(transactions: Transaction[], fallback = '2026-03'): string {
+  return getLatestCashflowMonth(transactions, 'expense', fallback);
 }
 
 function getGroupKey(tx: Transaction, dimension: ExpenseDimension): string {
@@ -89,17 +113,21 @@ function getGroupKey(tx: Transaction, dimension: ExpenseDimension): string {
   return (tx.category || 'Lainnya').trim();
 }
 
-export function aggregateExpensesByDimension(
+export function aggregateCashflowByDimension(
   transactions: Transaction[],
   monthKey: string,
   dimension: ExpenseDimension,
+  mode: CashflowMode = 'expense',
   maxVisibleSlices = 6
 ): MonthlyExpenseAnalytics {
+  const palette = mode === 'income' ? INCOME_CHART_PALETTE : EXPENSE_CHART_PALETTE;
+  const matchesMode =
+    mode === 'income'
+      ? (tx: Transaction) => tx.type === 'income' || tx.type === 'asset_sell'
+      : (tx: Transaction) => tx.type === 'expense' || tx.type === 'debt_payment';
+
   const filtered = transactions.filter(
-    (tx) =>
-      tx.date.startsWith(monthKey) &&
-      (tx.type === 'expense' || tx.type === 'debt_payment') &&
-      tx.amount > 0
+    (tx) => tx.date.startsWith(monthKey) && matchesMode(tx) && tx.amount > 0
   );
 
   const groups = new Map<string, { amount: number; transactions: Transaction[] }>();
@@ -125,33 +153,33 @@ export function aggregateExpensesByDimension(
     const otherTxs = rest.flatMap(([, g]) => g.transactions);
 
     items = top.map(([label, g], idx) => ({
-      id: `${dimension}-${idx}-${label}`,
+      id: `${mode}-${dimension}-${idx}-${label}`,
       label,
       amount: g.amount,
       percentage: totalAmount > 0 ? (g.amount / totalAmount) * 100 : 0,
-      color: EXPENSE_CHART_PALETTE[idx % (EXPENSE_CHART_PALETTE.length - 1)],
+      color: palette[idx % (palette.length - 1)],
       transactionCount: g.transactions.length,
       transactions: g.transactions.sort((a, b) => b.date.localeCompare(a.date)),
     }));
 
     if (otherAmount > 0) {
       items.push({
-        id: `${dimension}-other`,
+        id: `${mode}-${dimension}-other`,
         label: 'Lainnya',
         amount: otherAmount,
         percentage: totalAmount > 0 ? (otherAmount / totalAmount) * 100 : 0,
-        color: EXPENSE_CHART_PALETTE[EXPENSE_CHART_PALETTE.length - 1],
+        color: palette[palette.length - 1],
         transactionCount: otherTxs.length,
         transactions: otherTxs.sort((a, b) => b.date.localeCompare(a.date)),
       });
     }
   } else {
     items = sortedEntries.map(([label, g], idx) => ({
-      id: `${dimension}-${idx}-${label}`,
+      id: `${mode}-${dimension}-${idx}-${label}`,
       label,
       amount: g.amount,
       percentage: totalAmount > 0 ? (g.amount / totalAmount) * 100 : 0,
-      color: EXPENSE_CHART_PALETTE[idx % EXPENSE_CHART_PALETTE.length],
+      color: palette[idx % palette.length],
       transactionCount: g.transactions.length,
       transactions: g.transactions.sort((a, b) => b.date.localeCompare(a.date)),
     }));
@@ -161,10 +189,20 @@ export function aggregateExpensesByDimension(
     monthKey,
     monthLabel: formatMonthLabelID(monthKey),
     dimension,
+    mode,
     totalAmount,
     transactionCount: filtered.length,
     items,
   };
+}
+
+export function aggregateExpensesByDimension(
+  transactions: Transaction[],
+  monthKey: string,
+  dimension: ExpenseDimension,
+  maxVisibleSlices = 6
+): MonthlyExpenseAnalytics {
+  return aggregateCashflowByDimension(transactions, monthKey, dimension, 'expense', maxVisibleSlices);
 }
 
 export interface DonutLabelPlacement {

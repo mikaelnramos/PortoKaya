@@ -10,11 +10,13 @@ import {
   HandCoins,
   CheckCircle2,
   User,
+  Pencil,
 } from 'lucide-react';
 
 interface LiabilitiesViewProps {
   liabilities: Liability[];
   onAddLiabilityClick: () => void;
+  onEditLiability?: (liability: Liability) => void;
   onDeleteLiability: (liabilityId: string) => void;
   onPayInstallmentClick: (liability: Liability) => void;
   receivables: Receivable[];
@@ -26,6 +28,7 @@ interface LiabilitiesViewProps {
 export const LiabilitiesView: React.FC<LiabilitiesViewProps> = ({
   liabilities,
   onAddLiabilityClick,
+  onEditLiability,
   onDeleteLiability,
   onPayInstallmentClick,
   receivables,
@@ -204,14 +207,28 @@ export const LiabilitiesView: React.FC<LiabilitiesViewProps> = ({
                           <span>{item.lender}</span>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => onDeleteLiability(item.id)}
-                          title="Hapus Kewajiban"
-                          className="p-1 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-0.5">
+                          {onEditLiability && (
+                            <button
+                              type="button"
+                              onClick={() => onEditLiability(item)}
+                              title="Edit Kewajiban"
+                              aria-label={`Edit ${item.name}`}
+                              className="p-1 text-slate-400 hover:text-blue-600 rounded-md hover:bg-blue-50 transition-colors cursor-pointer"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onDeleteLiability(item.id)}
+                            title="Hapus Kewajiban"
+                            aria-label={`Hapus ${item.name}`}
+                            className="p-1 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
 
                       <h3 className="text-base font-bold text-slate-900 leading-snug">

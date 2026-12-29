@@ -15,11 +15,13 @@ import {
   Repeat,
   CheckCircle2,
   Calendar,
+  Pencil,
 } from 'lucide-react';
 
 interface TransactionsViewProps {
   transactions: Transaction[];
   onAddTransactionClick: () => void;
+  onEditTransaction?: (tx: Transaction) => void;
   onDeleteTransaction: (id: string) => void;
   recurringBills: RecurringBill[];
   onAddRecurringBill: (bill: RecurringBill) => void;
@@ -31,6 +33,7 @@ interface TransactionsViewProps {
 export const TransactionsView: React.FC<TransactionsViewProps> = ({
   transactions,
   onAddTransactionClick,
+  onEditTransaction,
   onDeleteTransaction,
   recurringBills,
   onAddRecurringBill,
@@ -346,14 +349,28 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                           </td>
 
                           <td className="py-3 px-4 text-center">
-                            <button
-                              type="button"
-                              onClick={() => onDeleteTransaction(t.id)}
-                              className="p-1 text-slate-300 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors"
-                              title="Hapus Transaksi"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="inline-flex items-center gap-0.5">
+                              {onEditTransaction && (
+                                <button
+                                  type="button"
+                                  onClick={() => onEditTransaction(t)}
+                                  className="p-1 text-slate-300 hover:text-blue-600 rounded-md hover:bg-blue-50 transition-colors cursor-pointer"
+                                  title="Edit Transaksi"
+                                  aria-label={`Edit ${t.description}`}
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => onDeleteTransaction(t.id)}
+                                className="p-1 text-slate-300 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors cursor-pointer"
+                                title="Hapus Transaksi"
+                                aria-label={`Hapus ${t.description}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );

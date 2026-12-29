@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Asset, Liability, LiabilityCategory } from '../../types/wealth';
 import { X, Check } from 'lucide-react';
 
@@ -6,6 +6,8 @@ interface AddLiabilityModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (liability: Liability) => void;
+  onUpdate?: (liability: Liability) => void;
+  editingLiability?: Liability | null;
   assets: Asset[];
 }
 
@@ -13,8 +15,11 @@ export const AddLiabilityModal: React.FC<AddLiabilityModalProps> = ({
   isOpen,
   onClose,
   onSave,
+  onUpdate,
+  editingLiability = null,
   assets,
 }) => {
+  const isEditing = Boolean(editingLiability);
   const [name, setName] = useState('');
   const [category, setCategory] = useState<LiabilityCategory>('mortgage');
   const [currentBalance, setCurrentBalance] = useState('');
@@ -26,6 +31,37 @@ export const AddLiabilityModal: React.FC<AddLiabilityModalProps> = ({
   const [termMonthsRemaining, setTermMonthsRemaining] = useState('60');
   const [linkedAssetId, setLinkedAssetId] = useState('');
   const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (editingLiability) {
+      setName(editingLiability.name);
+      setCategory(editingLiability.category);
+      setCurrentBalance(Math.round(editingLiability.currentBalance).toLocaleString('id-ID'));
+      setOriginalAmount(
+        Math.round(editingLiability.originalAmount || editingLiability.currentBalance).toLocaleString('id-ID')
+      );
+      setInterestRateAnnual(String(editingLiability.interestRateAnnual ?? 0));
+      setMonthlyPayment(Math.round(editingLiability.monthlyPayment || 0).toLocaleString('id-ID'));
+      setLender(editingLiability.lender || '');
+      setDueDateDay(String(editingLiability.dueDateDay || 10));
+      setTermMonthsRemaining(String(editingLiability.termMonthsRemaining || 12));
+      setLinkedAssetId(editingLiability.linkedAssetId || '');
+      setNotes(editingLiability.notes || '');
+    } else {
+      setName('');
+      setCategory('mortgage');
+      setCurrentBalance('');
+      setOriginalAmount('');
+      setInterestRateAnnual('7.5');
+      setMonthlyPayment('');
+      setLender('');
+      setDueDateDay('10');
+      setTermMonthsRemaining('60');
+      setLinkedAssetId('');
+      setNotes('');
+    }
+  }, [isOpen, editingLiability]);
 
   if (!isOpen) return null;
 
@@ -40,8 +76,8 @@ export const AddLiabilityModal: React.FC<AddLiabilityModalProps> = ({
 
     if (!name.trim() || !balance) return;
 
-    const newLiability: Liability = {
-      id: `liab-${Date.now()}`,
+    const savedLiability: Liability = {
+      id: editingLiability ? editingLiability.id : `liab-${Date.now()}`,
       name: name.trim(),
       category,
       currentBalance: balance,
@@ -56,7 +92,11 @@ export const AddLiabilityModal: React.FC<AddLiabilityModalProps> = ({
       updatedAt: new Date().toISOString().split('T')[0],
     };
 
-    onSave(newLiability);
+    if (editingLiability && onUpdate) {
+      onUpdate(savedLiability);
+    } else {
+      onSave(savedLiability);
+    }
     onClose();
     // Reset
     setName('');
@@ -72,10 +112,12 @@ export const AddLiabilityModal: React.FC<AddLiabilityModalProps> = ({
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <div>
             <h3 className="text-lg font-bold text-slate-900 tracking-tight">
-              Tambah Kewajiban / Hutang
+              {isEditing ? 'Edit Kewajiban / Hutang' : 'Tambah Kewajiban / Hutang'}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Catat pinjaman, KPR, kredit kendaraan, atau kartu kredit
+              {isEditing
+                ? 'Perbarui sisa pokok, bunga, cicilan bulanan, atau jatuh tempo pinjaman'
+                : 'Catat pinjaman, KPR, kredit kendaraan, atau kartu kredit'}
             </p>
           </div>
           <button
@@ -273,10 +315,10 @@ export const AddLiabilityModal: React.FC<AddLiabilityModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-xs transition-colors flex items-center gap-1.5"
+              className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Check className="w-4 h-4" />
-              Simpan Kewajiban
+              {isEditing ? 'Simpan Perubahan' : 'Simpan Kewajiban'}
             </button>
           </div>
         </form>
